@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Cloud-synced player progression, garage customization, world position, and mid-range graphics optimization settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the player" },
+        "gamertag": { "type": "string", "description": "Display handle in Vice Coast multiplayer" },
+        "cash": { "type": "integer", "description": "In-game currency earned from exploration, stunts, and missions" },
+        "reputation": { "type": "integer", "description": "Street reputation points" },
+        "wantedPeak": { "type": "integer", "description": "Highest wanted level achieved (0-5)" },
+        "selectedVehicle": {
+          "type": "string",
+          "enum": ["VICE_GT", "COAST_MUSCLE", "NEON_INTERCEPTOR", "APEX_HYPER"],
+          "description": "Active 3D vehicle model"
+        },
+        "vehicleColorHex": { "type": "string", "description": "Custom hex paint color (#RRGGBB)" },
+        "graphicsPreset": {
+          "type": "string",
+          "enum": ["ECO", "BALANCED", "ULTRA"],
+          "description": "Performance preset for device GPU tier"
+        },
+        "resolutionScale": { "type": "number", "description": "Dynamic FBO render scale (0.5 - 1.0)" },
+        "shadowQuality": { "type": "integer", "description": "Shadow map tier (0=Off, 1=Medium, 2=High)" },
+        "drawDistance": { "type": "number", "description": "3D world draw distance in meters (80 - 320)" },
+        "lastDistrict": { "type": "string", "description": "Last visited city district" },
+        "posX": { "type": "number", "description": "World X coordinate" },
+        "posZ": { "type": "number", "description": "World Z coordinate" },
+        "missionsCompleted": { "type": "integer", "description": "Total completed missions" },
+        "distanceDrivenKm": { "type": "number", "description": "Cumulative distance driven in km" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last cloud sync" }
+      },
+      "required": [
+        "userId", "gamertag", "cash", "reputation", "wantedPeak",
+        "selectedVehicle", "vehicleColorHex", "graphicsPreset",
+        "resolutionScale", "shadowQuality", "drawDistance", "lastDistrict",
+        "posX", "posZ", "missionsCompleted", "distanceDrivenKm",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "MissionRecord": {
+      "title": "MissionRecord",
+      "description": "Per-user completed street missions and best lap/checkpoint times.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "missionCode": { "type": "string", "description": "Identifier of the mission or street job" },
+        "title": { "type": "string", "description": "Mission display title" },
+        "bestTimeMs": { "type": "integer", "description": "Best completion time in milliseconds" },
+        "rewardCash": { "type": "integer", "description": "Cash payout for the mission" },
+        "completions": { "type": "integer", "description": "Number of times completed" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "missionCode", "title", "bestTimeMs", "rewardCash", "completions", "createdAt", "updatedAt"]
+    },
+    "MultiplayerSession": {
+      "title": "MultiplayerSession",
+      "description": "Online freeroam multiplayer lobby session.",
+      "type": "object",
+      "properties": {
+        "sessionCode": { "type": "string", "description": "6-character alphanumeric room code" },
+        "hostId": { "type": "string", "description": "Firebase Auth UID of session host" },
+        "hostName": { "type": "string", "description": "Gamertag of host" },
+        "title": { "type": "string", "description": "Lobby title" },
+        "district": { "type": "string", "description": "Target freeroam district" },
+        "status": { "type": "string", "enum": ["ACTIVE", "CLOSED"], "description": "Session lifecycle status" },
+        "maxPlayers": { "type": "integer", "description": "Maximum concurrent players (2-16)" },
+        "memberUids": { "type": "array", "description": "Active member UIDs in session" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["sessionCode", "hostId", "hostName", "title", "district", "status", "maxPlayers", "memberUids", "createdAt", "updatedAt"]
+    },
+    "RemotePlayerState": {
+      "title": "RemotePlayerState",
+      "description": "Real-time player vehicle transform and status synchronized across a multiplayer session.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of player" },
+        "sessionId": { "type": "string", "description": "Parent multiplayer session document ID" },
+        "gamertag": { "type": "string", "description": "Player gamertag" },
+        "vehicleType": {
+          "type": "string",
+          "enum": ["VICE_GT", "COAST_MUSCLE", "NEON_INTERCEPTOR", "APEX_HYPER"],
+          "description": "Player active vehicle model"
+        },
+        "vehicleColorHex": { "type": "string", "description": "Vehicle hex color (#RRGGBB)" },
+        "posX": { "type": "number", "description": "World X position" },
+        "posY": { "type": "number", "description": "World Y altitude" },
+        "posZ": { "type": "number", "description": "World Z position" },
+        "headingRad": { "type": "number", "description": "Yaw heading in radians" },
+        "speedMps": { "type": "number", "description": "Forward velocity in m/s" },
+        "wantedLevel": { "type": "integer", "description": "Current wanted stars (0-5)" },
+        "inVehicle": { "type": "boolean", "description": "True if driving, false if exploring on foot" },
+        "memberUids": { "type": "array", "description": "Denormalized session member UIDs for rule evaluation" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on sync" }
+      },
+      "required": [
+        "userId", "sessionId", "gamertag", "vehicleType", "vehicleColorHex",
+        "posX", "posY", "posZ", "headingRad", "speedMps", "wantedLevel",
+        "inVehicle", "memberUids", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/PlayerProfile" },
+      "description": "Private player profile and cloud-synced save data"
+    },
+    "/users/{userId}/missions/{missionId}": {
+      "schema": { "$ref": "#/entities/MissionRecord" },
+      "description": "Player completed missions and street job records"
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/MultiplayerSession" },
+      "description": "Online freeroam multiplayer lobby sessions"
+    },
+    "/sessions/{sessionId}/players/{playerId}": {
+      "schema": { "$ref": "#/entities/RemotePlayerState" },
+      "description": "Live synchronized player coordinates and vehicle state inside a session"
+    }
+  }
+}

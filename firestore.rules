@@ -1,0 +1,265 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isNumber(val) {
+      return val is int || val is float;
+    }
+
+    function isValidVehicle(v) {
+      return v in ['VICE_GT', 'COAST_MUSCLE', 'NEON_INTERCEPTOR', 'APEX_HYPER'];
+    }
+
+    function isValidHexColor(c) {
+      return c is string && c.matches('^#[0-9A-Fa-f]{6}$');
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.gamertag is string && data.gamertag.size() >= 2 && data.gamertag.size() <= 24 &&
+             data.cash is int && data.cash >= 0 && data.cash <= 999999999 &&
+             data.reputation is int && data.reputation >= 0 && data.reputation <= 999999999 &&
+             data.wantedPeak is int && data.wantedPeak >= 0 && data.wantedPeak <= 5 &&
+             isValidVehicle(data.selectedVehicle) &&
+             isValidHexColor(data.vehicleColorHex) &&
+             data.graphicsPreset in ['ECO', 'BALANCED', 'ULTRA'] &&
+             isNumber(data.resolutionScale) && data.resolutionScale >= 0.5 && data.resolutionScale <= 1.0 &&
+             data.shadowQuality is int && data.shadowQuality >= 0 && data.shadowQuality <= 2 &&
+             isNumber(data.drawDistance) && data.drawDistance >= 80.0 && data.drawDistance <= 320.0 &&
+             data.lastDistrict is string && data.lastDistrict.size() >= 1 && data.lastDistrict.size() <= 40 &&
+             isNumber(data.posX) && data.posX >= -500.0 && data.posX <= 500.0 &&
+             isNumber(data.posZ) && data.posZ >= -500.0 && data.posZ <= 500.0 &&
+             data.missionsCompleted is int && data.missionsCompleted >= 0 && data.missionsCompleted <= 100000 &&
+             isNumber(data.distanceDrivenKm) && data.distanceDrivenKm >= 0.0 && data.distanceDrivenKm <= 1000000.0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMissionRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.missionCode is string && data.missionCode.size() >= 2 && data.missionCode.size() <= 40 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 60 &&
+             data.bestTimeMs is int && data.bestTimeMs >= 0 && data.bestTimeMs <= 3600000 &&
+             data.rewardCash is int && data.rewardCash >= 0 && data.rewardCash <= 1000000 &&
+             data.completions is int && data.completions >= 1 && data.completions <= 100000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSession(data) {
+      return data.sessionCode is string && data.sessionCode.matches('^[A-Z0-9]{6}$') &&
+             data.hostId is string && data.hostId.size() >= 1 && data.hostId.size() <= 128 &&
+             data.hostName is string && data.hostName.size() >= 2 && data.hostName.size() <= 24 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 50 &&
+             data.district is string && data.district.size() >= 2 && data.district.size() <= 40 &&
+             data.status in ['ACTIVE', 'CLOSED'] &&
+             data.maxPlayers is int && data.maxPlayers >= 2 && data.maxPlayers <= 16 &&
+             data.memberUids is list && data.memberUids.size() >= 0 && data.memberUids.size() <= data.maxPlayers &&
+             (data.memberUids.size() == 0 || data.memberUids[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlayerPresence(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.sessionId is string && data.sessionId.size() >= 1 && data.sessionId.size() <= 128 &&
+             data.gamertag is string && data.gamertag.size() >= 2 && data.gamertag.size() <= 24 &&
+             isValidVehicle(data.vehicleType) &&
+             isValidHexColor(data.vehicleColorHex) &&
+             isNumber(data.posX) && data.posX >= -500.0 && data.posX <= 500.0 &&
+             isNumber(data.posY) && data.posY >= -20.0 && data.posY <= 200.0 &&
+             isNumber(data.posZ) && data.posZ >= -500.0 && data.posZ <= 500.0 &&
+             isNumber(data.headingRad) && data.headingRad >= -100.0 && data.headingRad <= 100.0 &&
+             isNumber(data.speedMps) && data.speedMps >= -100.0 && data.speedMps <= 200.0 &&
+             data.wantedLevel is int && data.wantedLevel >= 0 && data.wantedLevel <= 5 &&
+             data.inVehicle is bool &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 16 &&
+             data.memberUids[0] is string &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'gamertag', 'cash', 'reputation', 'wantedPeak',
+                         'selectedVehicle', 'vehicleColorHex', 'graphicsPreset',
+                         'resolutionScale', 'shadowQuality', 'drawDistance', 'lastDistrict',
+                         'posX', 'posZ', 'missionsCompleted', 'distanceDrivenKm',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'gamertag', 'cash', 'reputation', 'wantedPeak',
+                         'selectedVehicle', 'vehicleColorHex', 'graphicsPreset',
+                         'resolutionScale', 'shadowQuality', 'drawDistance', 'lastDistrict',
+                         'posX', 'posZ', 'missionsCompleted', 'distanceDrivenKm',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPlayerProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidPlayerProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'gamertag', 'cash', 'reputation', 'wantedPeak',
+                         'selectedVehicle', 'vehicleColorHex', 'graphicsPreset',
+                         'resolutionScale', 'shadowQuality', 'drawDistance', 'lastDistrict',
+                         'posX', 'posZ', 'missionsCompleted', 'distanceDrivenKm',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /missions/{missionId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(missionId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(missionId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'missionCode', 'title', 'bestTimeMs', 'rewardCash', 'completions', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'missionCode', 'title', 'bestTimeMs', 'rewardCash', 'completions', 'createdAt', 'updatedAt']) &&
+                         isValidMissionRecord(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(missionId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().missionCode == existing().missionCode &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidMissionRecord(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'bestTimeMs', 'rewardCash', 'completions', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(missionId) && request.auth.uid == userId;
+      }
+    }
+
+    match /sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId) && (existing().status == 'ACTIVE' || request.auth.uid in existing().memberUids);
+      allow list: if isSignedIn() && (request.auth.uid in existing().memberUids || existing().status == 'ACTIVE');
+
+      allow create: if isSignedIn() &&
+                       isValidId(sessionId) &&
+                       incoming().hostId == request.auth.uid &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().memberUids[0] == request.auth.uid &&
+                       incoming().keys().hasAll(['sessionCode', 'hostId', 'hostName', 'title', 'district', 'status', 'maxPlayers', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['sessionCode', 'hostId', 'hostName', 'title', 'district', 'status', 'maxPlayers', 'memberUids', 'createdAt', 'updatedAt']) &&
+                       isValidSession(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(sessionId) &&
+                       isValidSession(incoming()) &&
+                       existing().status == 'ACTIVE' &&
+                       incoming().hostId == existing().hostId &&
+                       incoming().sessionCode == existing().sessionCode &&
+                       incoming().maxPlayers == existing().maxPlayers &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         // Action: Join session
+                         (
+                           incoming().status == 'ACTIVE' &&
+                           !(request.auth.uid in existing().memberUids) &&
+                           request.auth.uid in incoming().memberUids &&
+                           incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                           incoming().memberUids.hasAll(existing().memberUids) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+                         ) ||
+                         // Action: Leave session
+                         (
+                           incoming().status == 'ACTIVE' &&
+                           (request.auth.uid in existing().memberUids) &&
+                           !(request.auth.uid in incoming().memberUids) &&
+                           existing().memberUids.size() == incoming().memberUids.size() + 1 &&
+                           existing().memberUids.hasAll(incoming().memberUids) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+                         ) ||
+                         // Action: Host updates or closes session
+                         (
+                           existing().hostId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'district', 'status', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(sessionId) && existing().hostId == request.auth.uid;
+
+      match /players/{playerId} {
+        allow get: if isSignedIn() && isValidId(sessionId) && isValidId(playerId) && (request.auth.uid == playerId || request.auth.uid in existing().memberUids);
+        allow list: if isSignedIn() && request.auth.uid in existing().memberUids;
+
+        allow create: if isSignedIn() &&
+                         isValidId(sessionId) &&
+                         isValidId(playerId) &&
+                         request.auth.uid == playerId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().sessionId == sessionId &&
+                         request.auth.uid in incoming().memberUids &&
+                         incoming().keys().hasAll([
+                           'userId', 'sessionId', 'gamertag', 'vehicleType', 'vehicleColorHex',
+                           'posX', 'posY', 'posZ', 'headingRad', 'speedMps', 'wantedLevel',
+                           'inVehicle', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'sessionId', 'gamertag', 'vehicleType', 'vehicleColorHex',
+                           'posX', 'posY', 'posZ', 'headingRad', 'speedMps', 'wantedLevel',
+                           'inVehicle', 'memberUids', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidPlayerPresence(incoming()) &&
+                         exists(/databases/$(database)/documents/sessions/$(sessionId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/sessions/$(sessionId)).data.memberUids;
+
+        allow update: if isSignedIn() &&
+                         isValidId(sessionId) &&
+                         isValidId(playerId) &&
+                         request.auth.uid == playerId &&
+                         existing().userId == request.auth.uid &&
+                         incoming().userId == existing().userId &&
+                         incoming().sessionId == existing().sessionId &&
+                         incoming().createdAt == existing().createdAt &&
+                         request.auth.uid in incoming().memberUids &&
+                         isValidPlayerPresence(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'gamertag', 'vehicleType', 'vehicleColorHex',
+                           'posX', 'posY', 'posZ', 'headingRad', 'speedMps', 'wantedLevel',
+                           'inVehicle', 'memberUids', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(sessionId) && isValidId(playerId) && request.auth.uid == playerId;
+      }
+    }
+  }
+}

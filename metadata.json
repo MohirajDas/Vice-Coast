@@ -1,0 +1,6 @@
+{
+  "name": "Vice Coast",
+  "description": "Open-world 3D action driving and exploration game with real-time physics, mid-range performance tuning, and online multiplayer cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
